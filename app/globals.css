@@ -4,22 +4,32 @@
 
 @layer base {
   html {
-    overflow-x: hidden;
     width: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     background-color: #060d19;
     color: #f1f5f9;
+    scroll-behavior: auto; /* Let Lenis handle smooth scroll */
   }
 
   body {
     background-color: #060d19;
     color: #f1f5f9;
-    overflow-x: hidden;
     width: 100%;
-    max-width: 100vw;
     font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  }
+
+  /* Reduce motion for users who prefer it */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   ::selection {
@@ -41,6 +51,12 @@
   ::-webkit-scrollbar-thumb:hover {
     background: rgba(34, 211, 238, 0.5);
   }
+
+  /* Performance: hardware-accelerate animated elements */
+  .transform-gpu {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
 }
 
 @layer components {
@@ -49,11 +65,11 @@
   }
 
   .glass-card {
-    @apply rounded-3xl border border-white/10 bg-navy-card/85 shadow-glass-lg backdrop-blur-xl transition-all duration-300;
+    @apply rounded-3xl border border-white/10 bg-[#0a1526]/85 shadow-glass-lg backdrop-blur-xl transition-all duration-300;
   }
 
   .glass-card-hover {
-    @apply rounded-3xl border border-white/10 bg-navy-card/85 shadow-glass-lg backdrop-blur-xl transition-all duration-300 hover:border-cyan-400/30 hover:bg-navy-card/95 hover:shadow-glow;
+    @apply rounded-3xl border border-white/10 bg-[#0a1526]/85 shadow-glass-lg backdrop-blur-xl transition-all duration-300 hover:border-cyan-400/30 hover:bg-[#0a1526]/95 hover:shadow-glow;
   }
 
   .glass-pill {
@@ -73,7 +89,7 @@
   }
 
   .btn-primary {
-    @apply relative inline-flex items-center justify-center gap-2.5 overflow-hidden rounded-full bg-gradient-to-r from-cyan-500 via-ocean-500 to-ocean-600 px-7 py-3.5 text-sm font-semibold tracking-wide text-white shadow-glow transition-all duration-300 hover:scale-[1.03] hover:shadow-glow-lg hover:brightness-110 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-cyan-400/50;
+    @apply relative inline-flex items-center justify-center gap-2.5 overflow-hidden rounded-full bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 px-7 py-3.5 text-sm font-semibold tracking-wide text-white shadow-glow transition-all duration-300 hover:scale-[1.03] hover:shadow-glow-lg hover:brightness-110 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-cyan-400/50;
   }
 
   .btn-secondary {
@@ -93,6 +109,6 @@
   }
 
   .text-gradient-cyan {
-    @apply bg-gradient-to-r from-cyan-300 via-sky-400 to-ocean-400 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-cyan-300 via-sky-400 to-blue-400 bg-clip-text text-transparent;
   }
 }

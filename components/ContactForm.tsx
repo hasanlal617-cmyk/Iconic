@@ -26,7 +26,7 @@ export default function ContactForm() {
   };
 
   return (
-    <section id="contact" className="section-padding bg-navy-light/70 relative overflow-hidden">
+    <section id="contact" className="section-padding relative overflow-hidden" style={{ backgroundColor: "rgba(13, 27, 46, 0.7)" }}>
       {/* Background ambient lighting */}
       <div className="pointer-events-none absolute -left-40 top-1/2 -translate-y-1/2 h-[600px] w-[600px] rounded-full bg-cyan-500/10 blur-[150px]" />
 

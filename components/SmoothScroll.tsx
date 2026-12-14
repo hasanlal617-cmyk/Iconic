@@ -5,15 +5,14 @@ import Lenis from "lenis";
 
 export default function SmoothScroll({ children }: { children: ReactNode }) {
   useEffect(() => {
-    // Ultra-smooth 60fps/120fps inertia scrolling without input delay
     const lenis = new Lenis({
-      duration: 0.8,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      duration: 1.0,
+      easing: (t) => 1 - Math.pow(1 - t, 4),
       orientation: "vertical",
       gestureOrientation: "vertical",
       smoothWheel: true,
-      wheelMultiplier: 1.0,
-      touchMultiplier: 1.5,
+      wheelMultiplier: 0.8,
+      touchMultiplier: 1.2,
       infinite: false,
     });
 
@@ -24,8 +23,6 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
     }
 
     rafId = requestAnimationFrame(raf);
-
-    // Provide globally so buttons and links can use lenis.scrollTo
     (window as any).lenis = lenis;
 
     // Handle hash links smoothly
@@ -37,7 +34,7 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
         e.preventDefault();
         const element = document.querySelector(href);
         if (element instanceof HTMLElement) {
-          lenis.scrollTo(element, { offset: -20, duration: 1.0 });
+          lenis.scrollTo(element, { offset: -20, duration: 1.2 });
         }
       }
     };

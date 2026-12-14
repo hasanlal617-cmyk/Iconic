@@ -1,22 +1,56 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, ChevronDown, Sparkles, Droplets, ShieldCheck, Compass, Award, Mountain, Wind, CheckCircle2 } from "lucide-react";
+import { useRef, useState, useEffect, useMemo, useCallback } from "react";
+import { motion, useMotionValue, useTransform } from "framer-motion";
+import { ArrowRight, ChevronDown, Sparkles, Droplets, ShieldCheck, Mountain, Wind, CheckCircle2, Award } from "lucide-react";
 import WaterParticlesCanvas from "./WaterParticlesCanvas";
 import OptimizedImage from "./OptimizedImage";
 import { images } from "@/lib/images";
+
+/**
+ * Custom hook that manually tracks scroll progress through a target element
+ * using a rAF loop reading window.scrollY directly.
+ * This works with Lenis smooth scroll because Lenis updates the actual
+ * scroll position — it just doesn't always fire native scroll events on
+ * every interpolated animation frame.
+ */
+function useManualScrollProgress(containerRef: React.RefObject<HTMLDivElement | null>) {
+  const scrollYProgress = useMotionValue(0);
+
+  useEffect(() => {
+    let rafId: number;
+
+    const update = () => {
+      const el = containerRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        const windowHeight = window.innerHeight;
+        // "start start" to "end end" offset:
+        // progress = 0 when top of element is at top of viewport
+        // progress = 1 when bottom of element is at bottom of viewport
+        const totalTravel = el.offsetHeight - windowHeight;
+        if (totalTravel > 0) {
+          const scrolledPast = -rect.top;
+          const progress = Math.min(Math.max(scrolledPast / totalTravel, 0), 1);
+          scrollYProgress.set(progress);
+        }
+      }
+      rafId = requestAnimationFrame(update);
+    };
+
+    rafId = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(rafId);
+  }, [containerRef, scrollYProgress]);
+
+  return scrollYProgress;
+}
 
 export default function ScrollIntro() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [mounted, setMounted] = useState(false);
   const [activeChapter, setActiveChapter] = useState(0);
 
-  // Track scroll progression through the 350vh scrollytelling container
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"],
-  });
+  const scrollYProgress = useManualScrollProgress(containerRef);
 
   useEffect(() => {
     setMounted(true);
@@ -33,29 +67,31 @@ export default function ScrollIntro() {
   const bottleX = useTransform(scrollYProgress, [0, 0.25, 0.55, 0.8, 1], ["24%", "0%", "-24%", "0%", "0%"]);
   const bottleY = useTransform(scrollYProgress, [0, 0.25, 0.55, 0.8, 1], [20, 0, -10, 0, -10]);
   const bottleScale = useTransform(scrollYProgress, [0, 0.25, 0.55, 0.8, 1], [0.95, 1.05, 1.08, 1.12, 1.0]);
+  const bottleOpacity = useTransform(
+    scrollYProgress,
+    [0, 0.20, 0.28, 0.48, 0.55, 0.73, 0.80, 1],
+    [1, 1, 0.4, 0.4, 1, 1, 0.25, 0.25]
+  );
 
-  // Chapter 1 Animations (Glacial Origin)
-  const ch1Opacity = useTransform(scrollYProgress, [0, 0.18, 0.26], [1, 1, 0]);
-  const ch1Y = useTransform(scrollYProgress, [0, 0.18, 0.26], [0, 0, -30]);
+  // Chapter opacity/position transforms - smooth cross-fading with no blank gaps
+  const ch1Opacity = useTransform(scrollYProgress, [0, 0.20, 0.28], [1, 1, 0]);
+  const ch1Y = useTransform(scrollYProgress, [0, 0.20, 0.28], [0, 0, -30]);
 
-  // Chapter 2 Animations (15-Year Rock Filtration)
-  const ch2Opacity = useTransform(scrollYProgress, [0.26, 0.35, 0.48, 0.56], [0, 1, 1, 0]);
-  const ch2Y = useTransform(scrollYProgress, [0.26, 0.35, 0.48, 0.56], [30, 0, 0, -30]);
+  const ch2Opacity = useTransform(scrollYProgress, [0.22, 0.30, 0.48, 0.55], [0, 1, 1, 0]);
+  const ch2Y = useTransform(scrollYProgress, [0.22, 0.30, 0.48, 0.55], [30, 0, 0, -30]);
 
-  // Chapter 3 Animations (Artisan Glass Craft)
-  const ch3Opacity = useTransform(scrollYProgress, [0.58, 0.66, 0.76, 0.82], [0, 1, 1, 0]);
-  const ch3Y = useTransform(scrollYProgress, [0.58, 0.66, 0.76, 0.82], [30, 0, 0, -30]);
+  const ch3Opacity = useTransform(scrollYProgress, [0.49, 0.57, 0.73, 0.80], [0, 1, 1, 0]);
+  const ch3Y = useTransform(scrollYProgress, [0.49, 0.57, 0.73, 0.80], [30, 0, 0, -30]);
 
-  // Chapter 4 Animations (Final CTA)
-  const ch4Opacity = useTransform(scrollYProgress, [0.82, 0.9, 1], [0, 1, 1]);
-  const ch4Y = useTransform(scrollYProgress, [0.82, 0.9, 1], [30, 0, 0]);
+  const ch4Opacity = useTransform(scrollYProgress, [0.75, 0.83, 1], [0, 1, 1]);
+  const ch4Y = useTransform(scrollYProgress, [0.75, 0.83, 1], [30, 0, 0]);
 
-  const chapterDepthLabels = [
+  const chapterDepthLabels = useMemo(() => [
     "3,000m Glacial Elevation • Monte Rosa Alps",
     "15-Year Subterranean Granite Filtration",
     "pH 7.4 Perfect Natural Equilibrium",
     "Bottled Exclusively at Source in Artisan Glass",
-  ];
+  ], []);
 
   const jumpToChapter = (chapterIndex: number) => {
     if (!containerRef.current) return;
@@ -65,18 +101,17 @@ export default function ScrollIntro() {
     const targetScroll = containerTop + containerHeight * stepRatio;
 
     if ((window as any).lenis) {
-      (window as any).lenis.scrollTo(targetScroll, { duration: 1.0 });
+      (window as any).lenis.scrollTo(targetScroll, { duration: 1.2 });
     } else {
       window.scrollTo({ top: targetScroll, behavior: "smooth" });
     }
   };
 
   const skipIntro = () => {
-    if (!containerRef.current) return;
     const nextSection = document.getElementById("about") || document.getElementById("products");
     if (nextSection) {
       if ((window as any).lenis) {
-        (window as any).lenis.scrollTo(nextSection, { offset: -20, duration: 1.0 });
+        (window as any).lenis.scrollTo(nextSection, { offset: -20, duration: 1.2 });
       } else {
         nextSection.scrollIntoView({ behavior: "smooth" });
       }
@@ -87,10 +122,11 @@ export default function ScrollIntro() {
     <section
       ref={containerRef}
       id="intro"
-      className="relative h-[360vh] w-full bg-navy overflow-hidden"
+      className="relative w-full bg-navy"
+      style={{ height: "360vh" }}
     >
       {/* Sticky Fullscreen Viewport */}
-      <div className="sticky top-0 h-screen w-full overflow-hidden bg-navy text-white flex items-center justify-center">
+      <div className="sticky top-0 h-screen w-full overflow-hidden bg-navy text-white flex items-center justify-center" style={{ willChange: "transform" }}>
         
         {/* Background Alpine Image */}
         <div className="absolute inset-0 -z-30 h-full w-full overflow-hidden">
@@ -103,7 +139,6 @@ export default function ScrollIntro() {
             className="object-cover object-center brightness-[0.75]"
             wrapperClassName="h-full w-full"
           />
-          {/* Gradients to blend seamlessly into luxury dark theme */}
           <div className="absolute inset-0 bg-gradient-to-b from-navy/90 via-navy/60 to-navy" />
           <div className="absolute inset-0 bg-navy/30" />
         </div>
@@ -126,7 +161,6 @@ export default function ScrollIntro() {
             </span>
           </div>
 
-          {/* Skip Intro Button */}
           <button
             onClick={skipIntro}
             className="group flex items-center gap-2 rounded-full border border-white/20 bg-navy-card/85 px-4 py-2 text-xs font-semibold tracking-wider uppercase text-white/90 backdrop-blur-md transition-all duration-300 hover:border-cyan-400/50 hover:bg-white/15 hover:text-white"
@@ -146,13 +180,11 @@ export default function ScrollIntro() {
               x: bottleX,
               y: bottleY,
               scale: bottleScale,
+              opacity: bottleOpacity,
             }}
           >
             <div className="relative">
-              {/* Outer Cyan Halo */}
               <div className="pointer-events-none absolute -inset-6 rounded-full bg-cyan-400/20 blur-2xl" />
-
-              {/* Central Bottle Container */}
               <div className="relative h-[360px] w-[200px] sm:h-[460px] sm:w-[260px] md:h-[520px] md:w-[300px] lg:h-[580px] lg:w-[340px]">
                 <OptimizedImage
                   src={images.hero.bottle}
@@ -164,19 +196,14 @@ export default function ScrollIntro() {
                   wrapperClassName="h-full w-full"
                 />
               </div>
-
-              {/* Floor Shadow Ring */}
               <div className="pointer-events-none absolute -bottom-4 left-1/2 h-5 w-3/4 -translate-x-1/2 rounded-[100%] bg-cyan-500/25 blur-sm" />
             </div>
           </motion.div>
 
           {/* ================= CHAPTER 1: GLACIAL ORIGIN ================= */}
           <motion.div
-            className="absolute inset-x-6 sm:inset-x-8 lg:inset-x-12 z-30 flex flex-col justify-center items-center md:items-start max-w-xl text-center md:text-left pointer-events-none"
-            style={{
-              opacity: ch1Opacity,
-              y: ch1Y,
-            }}
+            className="absolute inset-x-6 inset-y-0 sm:inset-x-8 lg:inset-x-12 z-30 flex flex-col justify-center items-center md:items-start max-w-xl text-center md:text-left pointer-events-none"
+            style={{ opacity: ch1Opacity, y: ch1Y }}
           >
             <div className="glass-pill shadow-glow">
               <Mountain className="h-3.5 w-3.5 text-cyan-accent" />
@@ -208,14 +235,11 @@ export default function ScrollIntro() {
 
           {/* ================= CHAPTER 2: 15-YEAR MINERAL FILTRATION ================= */}
           <motion.div
-            className="absolute inset-x-6 sm:inset-x-8 lg:inset-x-12 z-30 flex flex-col justify-between py-24 sm:py-28 pointer-events-none"
-            style={{
-              opacity: ch2Opacity,
-              y: ch2Y,
-            }}
+            className="absolute inset-x-6 inset-y-0 sm:inset-x-8 lg:inset-x-12 z-30 flex flex-col justify-center items-center py-4 pointer-events-none"
+            style={{ opacity: ch2Opacity, y: ch2Y }}
           >
             {/* Top Text Header */}
-            <div className="text-center mx-auto max-w-2xl">
+            <div className="text-center mx-auto max-w-2xl mb-8">
               <div className="glass-pill shadow-glow">
                 <Droplets className="h-3.5 w-3.5 text-cyan-accent" />
                 <span>Chapter 02 / 15-Year Subterranean Journey</span>
@@ -231,67 +255,32 @@ export default function ScrollIntro() {
               </p>
             </div>
 
-            {/* 4 Mineral Cards Orbiting the Bottle */}
-            <div className="grid grid-cols-2 gap-4 sm:gap-6 md:gap-8 w-full max-w-4xl mx-auto px-4">
-              {/* Card 1: Calcium */}
-              <div className="glass-card p-4 sm:p-6 text-left border-cyan-500/20">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">Calcium (Ca²⁺)</span>
-                  <span className="text-lg sm:text-2xl font-black text-white">68 <span className="text-xs font-normal text-cyan-300">mg/L</span></span>
+            {/* 4 Mineral Cards */}
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 w-full max-w-3xl mx-auto px-4">
+              {[
+                { name: "Calcium (Ca²⁺)", value: "68", unit: "mg/L", width: "75%", desc: "Essential for cellular stamina and neuromuscular equilibrium." },
+                { name: "Magnesium (Mg²⁺)", value: "24", unit: "mg/L", width: "60%", desc: "Powers ATP cellular vitality and smooth muscular recovery." },
+                { name: "Silica (SiO₂)", value: "16", unit: "mg/L", width: "45%", desc: "Enhances natural skin elasticity, hydration, and glow." },
+                { name: "Alkaline pH", value: "7.4", unit: "pH", width: "85%", desc: "Flawlessly mirrors blood plasma physiological balance." },
+              ].map((mineral) => (
+                <div key={mineral.name} className="glass-card p-4 sm:p-5 text-left border-cyan-500/20">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-cyan-300">{mineral.name}</span>
+                    <span className="text-lg sm:text-2xl font-black text-white">{mineral.value} <span className="text-[10px] sm:text-xs font-normal text-cyan-300">{mineral.unit}</span></span>
+                  </div>
+                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-ocean-500" style={{ width: mineral.width }} />
+                  </div>
+                  <p className="mt-2 text-[10px] sm:text-xs text-slate-400 hidden sm:block">{mineral.desc}</p>
                 </div>
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full w-[75%] rounded-full bg-gradient-to-r from-cyan-400 to-ocean-500" />
-                </div>
-                <p className="mt-2 text-xs text-slate-400 hidden sm:block">Essential for cellular stamina and neuromuscular equilibrium.</p>
-              </div>
-
-              {/* Card 2: Magnesium */}
-              <div className="glass-card p-4 sm:p-6 text-right sm:text-left border-cyan-500/20">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">Magnesium (Mg²⁺)</span>
-                  <span className="text-lg sm:text-2xl font-black text-white">24 <span className="text-xs font-normal text-cyan-300">mg/L</span></span>
-                </div>
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full w-[60%] rounded-full bg-gradient-to-r from-cyan-400 to-ocean-500" />
-                </div>
-                <p className="mt-2 text-xs text-slate-400 hidden sm:block">Powers ATP cellular vitality and smooth muscular recovery.</p>
-              </div>
-
-              {/* Card 3: Silica */}
-              <div className="glass-card p-4 sm:p-6 text-left border-cyan-500/20">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">Silica (SiO₂)</span>
-                  <span className="text-lg sm:text-2xl font-black text-white">16 <span className="text-xs font-normal text-cyan-300">mg/L</span></span>
-                </div>
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full w-[45%] rounded-full bg-gradient-to-r from-cyan-400 to-ocean-500" />
-                </div>
-                <p className="mt-2 text-xs text-slate-400 hidden sm:block">Enhances natural skin elasticity, hydration, and glow.</p>
-              </div>
-
-              {/* Card 4: Balanced pH */}
-              <div className="glass-card p-4 sm:p-6 text-right sm:text-left border-cyan-500/20">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">Alkaline pH</span>
-                  <span className="text-lg sm:text-2xl font-black text-white">7.4 <span className="text-xs font-normal text-cyan-300">pH</span></span>
-                </div>
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full w-[85%] rounded-full bg-gradient-to-r from-cyan-400 to-teal-400" />
-                </div>
-                <p className="mt-2 text-xs text-slate-400 hidden sm:block">Flawlessly mirrors blood plasma physiological balance.</p>
-              </div>
+              ))}
             </div>
-
-            <div />
           </motion.div>
 
           {/* ================= CHAPTER 3: UNCOMPROMISED ARTISAN CRAFT ================= */}
           <motion.div
-            className="absolute inset-x-6 sm:inset-x-8 lg:inset-x-12 z-30 flex flex-col justify-center items-center md:items-end max-w-xl ml-auto text-center md:text-right pointer-events-none"
-            style={{
-              opacity: ch3Opacity,
-              y: ch3Y,
-            }}
+            className="absolute inset-x-6 inset-y-0 sm:inset-x-8 lg:inset-x-12 z-30 flex flex-col justify-center items-center md:items-end max-w-xl ml-auto text-center md:text-right pointer-events-none"
+            style={{ opacity: ch3Opacity, y: ch3Y }}
           >
             <div className="glass-pill shadow-glow">
               <ShieldCheck className="h-3.5 w-3.5 text-cyan-300" />
@@ -323,11 +312,8 @@ export default function ScrollIntro() {
 
           {/* ================= CHAPTER 4: CALL TO ACTION ================= */}
           <motion.div
-            className="absolute inset-x-6 sm:inset-x-8 lg:inset-x-12 z-30 flex flex-col justify-center items-center text-center max-w-3xl mx-auto pointer-events-auto"
-            style={{
-              opacity: ch4Opacity,
-              y: ch4Y,
-            }}
+            className="absolute inset-x-6 inset-y-0 sm:inset-x-8 lg:inset-x-12 z-30 flex flex-col justify-center items-center text-center max-w-3xl mx-auto pointer-events-auto"
+            style={{ opacity: ch4Opacity, y: ch4Y }}
           >
             <div className="glass-pill shadow-glow">
               <Sparkles className="h-4 w-4 text-cyan-300 animate-spin-slow" />
@@ -346,18 +332,11 @@ export default function ScrollIntro() {
             </p>
 
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 w-full max-w-md">
-              <a
-                href="#products"
-                className="btn-primary w-full sm:w-auto"
-              >
+              <a href="#products" className="btn-primary w-full sm:w-auto">
                 <span>Explore The Collection</span>
                 <ArrowRight className="h-4 w-4" />
               </a>
-
-              <a
-                href="#tasting"
-                className="btn-secondary w-full sm:w-auto"
-              >
+              <a href="#tasting" className="btn-secondary w-full sm:w-auto">
                 <span>Taste Sommelier Notes</span>
               </a>
             </div>
@@ -409,7 +388,6 @@ export default function ScrollIntro() {
 
         {/* ================= BOTTOM METRIC DEPTH BAR & SCROLL CUE ================= */}
         <div className="absolute bottom-6 left-0 right-0 z-40 px-6 md:px-12 flex items-center justify-between pointer-events-none">
-          {/* Depth / Status Indicator */}
           <div className="hidden sm:flex items-center gap-3">
             <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse shadow-glow" />
             <span className="text-xs font-mono tracking-wider text-cyan-200 uppercase">
@@ -417,7 +395,6 @@ export default function ScrollIntro() {
             </span>
           </div>
 
-          {/* Animated Scroll Down Indicator */}
           {activeChapter < 3 && (
             <motion.div
               className="mx-auto sm:mx-0 flex items-center gap-2 text-xs uppercase tracking-widest text-slate-300"
@@ -429,7 +406,6 @@ export default function ScrollIntro() {
             </motion.div>
           )}
 
-          {/* Progress % */}
           <div className="hidden sm:block text-xs font-mono text-cyan-400/80">
             {Math.round((activeChapter + 1) * 25)}% SOURCED
           </div>

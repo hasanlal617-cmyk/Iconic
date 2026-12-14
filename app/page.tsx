@@ -9,7 +9,7 @@ import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
-    <main className="w-full min-h-screen bg-navy text-slate-100 overflow-x-clip selection:bg-cyan-500/30 selection:text-cyan-200">
+    <main className="w-full min-h-screen bg-navy text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
       <Navbar />
       <ScrollIntro />
       <About />

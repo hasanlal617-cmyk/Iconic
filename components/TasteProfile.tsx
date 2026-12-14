@@ -47,7 +47,7 @@ export default function TasteProfile() {
   const [activePairing, setActivePairing] = useState(0);
 
   return (
-    <section id="tasting" className="section-padding relative overflow-hidden bg-navy-light/60 border-y border-white/10">
+    <section id="tasting" className="section-padding relative overflow-hidden border-y border-white/10" style={{ backgroundColor: "rgba(13, 27, 46, 0.6)" }}>
       {/* Background ambient lighting */}
       <div className="pointer-events-none absolute -left-40 top-1/3 h-[500px] w-[500px] rounded-full bg-cyan-500/10 blur-[140px]" />
       <div className="pointer-events-none absolute -right-40 bottom-1/3 h-[500px] w-[500px] rounded-full bg-ocean-600/15 blur-[140px]" />

@@ -11,7 +11,7 @@ export default function Products() {
   const activeProduct = products.find((p) => p.id === activeId) ?? products[0];
 
   return (
-    <section id="products" className="section-padding bg-navy-light/40 relative overflow-hidden">
+    <section id="products" className="section-padding relative overflow-hidden" style={{ backgroundColor: "rgba(13, 27, 46, 0.4)" }}>
       {/* Background ambient lighting */}
       <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[600px] w-[600px] rounded-full bg-cyan-500/10 blur-[150px]" />
 
